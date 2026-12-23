@@ -1,0 +1,78 @@
+{
+  "name": "@visual-atlas/core",
+  "version": "0.5.0",
+  "type": "module",
+  "description": "A headless experiential acceptance framework producing media files and structured evidence for automated pipelines and AI agents.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IndenScale/visual-atlas.git"
+  },
+  "exports": {
+    ".": "./src/graph.js",
+    "./publish": "./src/publish.js",
+    "./capture": "./src/capture.js",
+    "./runner": "./src/runner.js",
+    "./qoder": "./src/qoder.js",
+    "./hosts": "./src/hosts.js",
+    "./reviewers": "./src/reviewers.js",
+    "./build": "./src/build.js",
+    "./compare": "./src/compare.js",
+    "./query": "./src/query.js",
+    "./verify": "./src/verify.js",
+    "./experience.schema.json": "./public/experience.schema.json"
+  },
+  "files": [
+    "LICENSE",
+    "ROADMAP.md",
+    "TASKS.md",
+    "src/*.js",
+    "docs/adr/*.md",
+    "docs/who-accepts-software.md",
+    "docs/exploration.md",
+    "docs/planning.md",
+    "docs/release.md",
+    "docs/evidence.md",
+    "docs/mcp.md",
+    "docs/hosts.md",
+    "docs/incremental.md",
+    "docs/review.md",
+    "docs/performance.md",
+    "docs/reviewers.md",
+    "skills/visual-atlas/SKILL.md",
+    "public/experience.schema.json",
+    "scripts/*.js"
+  ],
+  "scripts": {
+    "test": "bun test",
+    "install:engine": "bun --bun node_modules/playwright-core/cli.js install chromium-headless-shell",
+    "compare": "bun src/compare.js",
+    "import": "bun scripts/import.js",
+    "packages": "bun scripts/pack.js",
+    "benchmark": "bun tests/benchmark.js",
+    "test:packages": "bun tests/release.js",
+    "release": "sh tests/release.sh",
+    "test:silence": "sh tests/silence.sh",
+    "test:frameworks": "bun tests/frameworks.js"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "parse5": "8.0.0",
+    "playwright-core": "1.66.1",
+    "pngjs": "^7.0.0",
+    "zod": "4.6.7"
+  },
+  "bin": {
+    "visual-atlas": "./scripts/cli.js"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.3.1",
+    "@vitejs/plugin-vue": "6.1.2",
+    "preact": "10.24.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "vite": "8.4.4",
+    "vite7": "npm:vite@7.3.1",
+    "vue": "3.5.45"
+  }
+}

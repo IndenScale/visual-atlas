@@ -1,0 +1,749 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Visual Atlas experience",
+  "oneOf": [{ "$ref": "#/$defs/experienceV1" }, { "$ref": "#/$defs/experienceV2" }],
+  "$defs": {
+    "id": { "type": "string", "pattern": "\\S", "maxLength": 256 },
+    "ids": { "type": "array", "items": { "$ref": "#/$defs/id" } },
+    "positive": { "type": "integer", "minimum": 1 },
+    "count": { "type": "integer", "minimum": 0 },
+    "scale": { "type": "number", "exclusiveMinimum": 0, "maximum": 8 },
+    "png": { "type": "string", "pattern": "^[0-9a-f]{64}\\.png$" },
+    "theme": { "enum": ["light", "dark"] },
+    "environment": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "browser": { "type": "string" },
+        "devicePixelRatio": { "$ref": "#/$defs/scale" },
+        "locale": { "type": "string" },
+        "zone": { "type": "string" },
+        "reducedMotion": { "type": "boolean" },
+        "platform": { "type": "string" },
+        "os": { "type": "string" },
+        "arch": { "type": "string" },
+        "fixedTime": { "type": "string" },
+        "randomSeed": { "type": "integer" }
+      }
+    },
+    "fidelity": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": { "type": "string" },
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "pixelWidth": { "$ref": "#/$defs/positive" },
+        "pixelHeight": { "$ref": "#/$defs/positive" },
+        "pixelRatio": { "$ref": "#/$defs/scale" },
+        "devicePixelRatio": { "$ref": "#/$defs/scale" },
+        "locale": { "type": "string" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "reducedMotion": { "type": "boolean" },
+        "browser": { "type": "string" },
+        "warningCount": { "$ref": "#/$defs/count" }
+      }
+    },
+    "state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "image", "entry", "verified", "reachability", "pathEntry", "path", "fidelity"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "group": { "type": "string" },
+        "image": { "$ref": "#/$defs/png" },
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "role": { "type": "string" },
+        "profile": { "type": "string" },
+        "entry": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "discovered": { "type": "boolean" },
+        "discoveryEntry": { "$ref": "#/$defs/id" },
+        "observedId": { "$ref": "#/$defs/id" },
+        "reachability": { "enum": ["entry", "computed", "unreachable", "unknown"] },
+        "pathEntry": { "type": ["string", "null"] },
+        "path": { "type": ["array", "null"], "items": { "$ref": "#/$defs/id" } },
+        "fidelity": { "$ref": "#/$defs/fidelity" }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "action", "to", "verified"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "action": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" },
+        "to": { "$ref": "#/$defs/id" },
+        "observedFrom": { "$ref": "#/$defs/id" },
+        "observedTo": { "$ref": "#/$defs/id" },
+        "actionSource": { "enum": ["browser", "adapter"] },
+        "inputType": { "enum": ["click", "tap", "press", "type", "drag"] },
+        "before": { "$ref": "#/$defs/png" },
+        "after": { "$ref": "#/$defs/png" },
+        "clip": { "type": "string", "pattern": "^[0-9a-f]{64}\\.(mp4|webm)$" },
+        "encoding": {
+          "type": "object",
+          "required": ["encoder", "crf"],
+          "additionalProperties": false,
+          "properties": { "encoder": { "const": "libx264rgb" }, "crf": { "const": 0 } }
+        },
+        "durationMs": { "$ref": "#/$defs/positive" },
+        "actionAtMs": { "$ref": "#/$defs/count" },
+        "previewFrames": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["src", "atMs"],
+            "additionalProperties": false,
+            "properties": { "src": { "$ref": "#/$defs/png" }, "atMs": { "$ref": "#/$defs/count" } }
+          }
+        },
+        "frameCount": { "type": "integer", "minimum": 2 },
+        "verified": { "type": "boolean" },
+        "discovered": { "type": "boolean" },
+        "discoveryEntry": { "$ref": "#/$defs/id" },
+        "motion": { "type": "boolean" },
+        "fidelity": { "$ref": "#/$defs/fidelity" }
+      }
+    },
+    "journey": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "verified", "actions", "steps"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "entry": { "$ref": "#/$defs/id" },
+        "verified": { "const": true },
+        "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/edge" } }
+      }
+    },
+    "skipped": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "reason"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "action": { "$ref": "#/$defs/id" },
+        "reason": { "enum": ["not-allowed", "depth-limit", "action-limit", "state-limit"] }
+      }
+    },
+    "exploration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["declared", "discovered", "hybrid"] },
+        "complete": { "type": "boolean" },
+        "states": { "$ref": "#/$defs/count" },
+        "edges": { "$ref": "#/$defs/count" },
+        "probes": { "$ref": "#/$defs/count" },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maxDepth", "maxStates", "maxActions", "replays"],
+          "properties": {
+            "maxDepth": { "$ref": "#/$defs/count" },
+            "maxStates": { "$ref": "#/$defs/count" },
+            "maxActions": { "$ref": "#/$defs/count" },
+            "replays": { "$ref": "#/$defs/positive" }
+          }
+        }
+      }
+    },
+    "edgeRefs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["from", "action", "to"],
+        "properties": { "from": { "$ref": "#/$defs/id" }, "action": { "$ref": "#/$defs/id" }, "to": { "$ref": "#/$defs/id" } }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "requirements",
+        "requirementsMet",
+        "computed",
+        "unreachable",
+        "unknown",
+        "missingStates",
+        "missingEdges",
+        "missingJourneys",
+        "missingReachable",
+        "unverifiedStates",
+        "unverifiedEdges",
+        "verifiedJourneyIds"
+      ],
+      "properties": {
+        "requirements": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["states", "edges", "journeys", "reachable"],
+          "properties": {
+            "states": { "$ref": "#/$defs/ids" },
+            "edges": { "$ref": "#/$defs/edgeRefs" },
+            "journeys": { "$ref": "#/$defs/ids" },
+            "reachable": { "$ref": "#/$defs/ids" }
+          }
+        },
+        "requirementsMet": { "type": "boolean" },
+        "computed": { "$ref": "#/$defs/ids" },
+        "unreachable": { "$ref": "#/$defs/ids" },
+        "unknown": { "$ref": "#/$defs/ids" },
+        "missingStates": { "$ref": "#/$defs/ids" },
+        "missingEdges": { "$ref": "#/$defs/edgeRefs" },
+        "missingJourneys": { "$ref": "#/$defs/ids" },
+        "missingReachable": { "$ref": "#/$defs/ids" },
+        "unverifiedStates": { "$ref": "#/$defs/ids" },
+        "unverifiedEdges": { "$ref": "#/$defs/edgeRefs" },
+        "verifiedJourneyIds": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "experienceV1": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "environment",
+        "entries",
+        "states",
+        "edges",
+        "journeys",
+        "exploration",
+        "coverage",
+        "skipped",
+        "limitations"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "environment": { "$ref": "#/$defs/environment" },
+        "entries": { "$ref": "#/$defs/ids" },
+        "states": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/state" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+        "journeys": { "type": "array", "items": { "$ref": "#/$defs/journey" } },
+        "exploration": { "$ref": "#/$defs/exploration" },
+        "coverage": { "$ref": "#/$defs/coverage" },
+        "skipped": { "type": "array", "items": { "$ref": "#/$defs/skipped" } },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "declared-scope",
+              "bounded-exploration",
+              "no-declared-entry",
+              "computed-paths",
+              "unreachable-states",
+              "unverified-states",
+              "unverified-edges",
+              "skipped-actions",
+              "exploration-incomplete",
+              "adapter-actions",
+              "sampled-motion"
+            ]
+          }
+        }
+      }
+    },
+    "digest": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$" },
+    "mediaRef": { "type": "string", "pattern": "^[0-9a-f]{64}\\.(png|mp4|webm)$" },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ref", "sha256"],
+      "properties": { "ref": { "$ref": "#/$defs/mediaRef" }, "sha256": { "$ref": "#/$defs/digest" } }
+    },
+    "coordinate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "pixelRatio", "touch", "theme", "locale", "timezoneId", "reducedMotion"],
+      "properties": {
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "pixelRatio": { "$ref": "#/$defs/scale" },
+        "touch": { "type": "boolean" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "locale": { "$ref": "#/$defs/id" },
+        "timezoneId": { "$ref": "#/$defs/id" },
+        "reducedMotion": { "type": "boolean" },
+        "role": { "$ref": "#/$defs/id" },
+        "profile": { "$ref": "#/$defs/id" },
+        "dataCondition": { "$ref": "#/$defs/id" },
+        "serviceCondition": { "$ref": "#/$defs/id" }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "declared", "injected", "observed"],
+      "properties": {
+        "id": { "$ref": "#/$defs/digest" },
+        "declared": { "$ref": "#/$defs/coordinate" },
+        "injected": { "$ref": "#/$defs/browserConditions" },
+        "observed": { "$ref": "#/$defs/browserConditions" }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "batchId", "executionId", "capturedAt", "kind", "scenarioId", "media"],
+      "properties": {
+        "id": { "$ref": "#/$defs/digest" },
+        "batchId": { "$ref": "#/$defs/uuid" },
+        "executionId": { "$ref": "#/$defs/uuid" },
+        "capturedAt": { "type": "string", "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$" },
+        "kind": { "enum": ["state", "edge", "step"] },
+        "scenarioId": { "$ref": "#/$defs/digest" },
+        "media": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/mediaRef" } },
+        "stateId": { "$ref": "#/$defs/id" },
+        "transitionId": { "$ref": "#/$defs/digest" },
+        "journeyId": { "$ref": "#/$defs/id" },
+        "step": { "$ref": "#/$defs/positive" }
+      }
+    },
+    "revalidation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["batchId", "observationId"],
+      "properties": { "batchId": { "$ref": "#/$defs/uuid" }, "observationId": { "$ref": "#/$defs/digest" } }
+    },
+    "geometryRect": {
+      "type": "object", "additionalProperties": false,
+      "required": ["x", "y", "width", "height"],
+      "properties": {
+        "x": { "type": "number" }, "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      }
+    },
+    "geometry": {
+      "type": "object", "additionalProperties": false,
+      "required": ["unit", "space", "sample", "basis", "occlusion", "targets", "pairs"],
+      "properties": {
+        "unit": { "const": "css-px" },
+        "space": { "const": "viewport" },
+        "sample": { "const": "before-screenshot" },
+        "basis": { "const": "axis-aligned" },
+        "occlusion": { "const": "unknown" },
+        "targets": {
+          "type": "array", "minItems": 1, "maxItems": 128,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["id", "status"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "status": { "enum": ["measured", "missing", "ambiguous", "hidden"] },
+              "box": { "$ref": "#/$defs/geometryRect" },
+              "visible": { "$ref": "#/$defs/geometryRect" },
+              "clips": { "$ref": "#/$defs/count" },
+              "overflowX": { "$ref": "#/$defs/count" },
+              "overflowY": { "$ref": "#/$defs/count" },
+              "scrollX": { "type": "boolean" },
+              "scrollY": { "type": "boolean" },
+              "ellipsis": { "type": "boolean" }
+            }
+          }
+        },
+        "pairs": {
+          "type": "array", "maxItems": 512,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["a", "b"],
+            "properties": {
+              "a": { "$ref": "#/$defs/id" },
+              "b": { "$ref": "#/$defs/id" },
+              "area": { "type": "number", "minimum": 0 },
+              "visibleArea": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "stateV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "image",
+        "entry",
+        "verified",
+        "reachability",
+        "pathEntry",
+        "path",
+        "fidelity",
+        "businessId",
+        "scenarioId",
+        "observationId",
+        "observedId",
+        "width",
+        "height",
+        "theme"
+      ],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "name": { "type": "string" },
+        "group": { "type": "string" },
+        "image": { "$ref": "#/$defs/png" },
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "role": { "type": "string" },
+        "profile": { "type": "string" },
+        "entry": { "type": "boolean" },
+        "verified": { "const": true },
+        "discovered": { "type": "boolean" },
+        "discoveryEntry": { "$ref": "#/$defs/id" },
+        "observedId": { "$ref": "#/$defs/id" },
+        "reachability": { "enum": ["entry", "computed", "unreachable", "unknown"] },
+        "pathEntry": { "type": ["string", "null"] },
+        "path": { "type": ["array", "null"], "items": { "$ref": "#/$defs/id" } },
+        "fidelity": { "$ref": "#/$defs/fidelityV2" },
+        "businessId": { "$ref": "#/$defs/id" },
+        "scenarioId": { "$ref": "#/$defs/digest" },
+        "observationId": { "$ref": "#/$defs/digest" },
+        "appTheme": { "$ref": "#/$defs/id" },
+        "observedAppTheme": { "$ref": "#/$defs/id" },
+        "signature": { "$ref": "#/$defs/digest" },
+        "variantId": { "$ref": "#/$defs/digest" },
+        "geometry": { "$ref": "#/$defs/geometry" }
+      }
+    },
+    "edgeV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "action",
+        "to",
+        "verified",
+        "transitionId",
+        "scenarioId",
+        "observationId",
+        "observedFrom",
+        "observedTo",
+        "actionSource",
+        "before",
+        "after",
+        "fidelity",
+        "motion"
+      ],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "action": { "$ref": "#/$defs/id" },
+        "label": { "type": "string" },
+        "to": { "$ref": "#/$defs/id" },
+        "observedFrom": { "$ref": "#/$defs/id" },
+        "observedTo": { "$ref": "#/$defs/id" },
+        "actionSource": { "enum": ["browser", "adapter"] },
+        "inputType": { "enum": ["click", "tap", "press", "type", "drag"] },
+        "before": { "$ref": "#/$defs/png" },
+        "after": { "$ref": "#/$defs/png" },
+        "clip": { "type": "string", "pattern": "^[0-9a-f]{64}\\.(mp4|webm)$" },
+        "encoding": {
+          "type": "object",
+          "required": ["encoder", "crf"],
+          "additionalProperties": false,
+          "properties": { "encoder": { "const": "libx264rgb" }, "crf": { "const": 0 } }
+        },
+        "durationMs": { "$ref": "#/$defs/positive" },
+        "actionAtMs": { "$ref": "#/$defs/count" },
+        "previewFrames": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "required": ["src", "atMs"],
+            "additionalProperties": false,
+            "properties": { "src": { "$ref": "#/$defs/png" }, "atMs": { "$ref": "#/$defs/count" } }
+          }
+        },
+        "frameCount": { "type": "integer", "minimum": 2 },
+        "verified": { "type": "boolean" },
+        "discovered": { "type": "boolean" },
+        "discoveryEntry": { "$ref": "#/$defs/id" },
+        "motion": { "type": "boolean" },
+        "fidelity": { "$ref": "#/$defs/fidelityV2" },
+        "transitionId": { "$ref": "#/$defs/digest" },
+        "scenarioId": { "$ref": "#/$defs/digest" },
+        "observationId": { "$ref": "#/$defs/digest" },
+        "beforeAppTheme": { "$ref": "#/$defs/id" },
+        "afterAppTheme": { "$ref": "#/$defs/id" },
+        "beforeSignature": { "$ref": "#/$defs/digest" },
+        "afterSignature": { "$ref": "#/$defs/digest" },
+        "unresolved": { "const": true },
+        "beforeGeometry": { "$ref": "#/$defs/geometry" },
+        "afterGeometry": { "$ref": "#/$defs/geometry" }
+      }
+    },
+    "journeyV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "verified", "actions", "steps", "executionId", "scenarioId"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "entry": { "$ref": "#/$defs/id" },
+        "verified": { "const": true },
+        "actions": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/id" } },
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/edgeV2" } },
+        "executionId": { "$ref": "#/$defs/uuid" },
+        "scenarioId": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "sampling": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["strategy", "candidates", "measurements"],
+      "properties": {
+        "strategy": { "enum": ["explicit", "pairwise", "all"] },
+        "preset": { "enum": ["quick", "standard", "release"] },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/case" } },
+        "measurements": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "scenarioId", "attempts", "valid"],
+            "properties": {
+              "id": { "$ref": "#/$defs/id" },
+              "scenarioId": { "$ref": "#/$defs/digest" },
+              "journey": { "$ref": "#/$defs/id" },
+              "attempts": { "$ref": "#/$defs/positive" },
+              "valid": { "$ref": "#/$defs/count" }
+            }
+          }
+        }
+      }
+    },
+    "case": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "dimensions", "journeys", "measurements", "motionSteps", "selected", "required", "reason"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "dimensions": {
+          "type": "array", "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["axis", "value"],
+            "properties": { "axis": { "$ref": "#/$defs/id" }, "value": { "$ref": "#/$defs/id" } }
+          }
+        },
+        "journeys": { "$ref": "#/$defs/ids" },
+        "measurements": { "$ref": "#/$defs/ids" },
+        "motionSteps": { "type": "array", "items": { "$ref": "#/$defs/positive" } },
+        "selected": { "type": "boolean" },
+        "required": { "type": "boolean" },
+        "reason": { "enum": ["selected", "required", "remaining", "pairwise", "unmapped", "budget", "unsupported", "not-selected"] },
+        "unsupported": { "$ref": "#/$defs/id" }
+      }
+    },
+    "experienceV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "environment",
+        "entries",
+        "states",
+        "edges",
+        "journeys",
+        "exploration",
+        "coverage",
+        "skipped",
+        "limitations",
+        "batchId",
+        "scenarios",
+        "observations",
+        "media",
+        "revalidations"
+      ],
+      "properties": {
+        "schemaVersion": { "const": 2 },
+        "sampling": { "$ref": "#/$defs/sampling" },
+        "indexHash": { "$ref": "#/$defs/digest" },
+        "environment": { "$ref": "#/$defs/environment" },
+        "entries": { "$ref": "#/$defs/ids" },
+        "states": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/stateV2" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edgeV2" } },
+        "journeys": { "type": "array", "items": { "$ref": "#/$defs/journeyV2" } },
+        "exploration": { "$ref": "#/$defs/explorationV2" },
+        "coverage": { "$ref": "#/$defs/coverage" },
+        "skipped": { "type": "array", "items": { "$ref": "#/$defs/skippedV2" } },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "declared-scope",
+              "bounded-exploration",
+              "no-declared-entry",
+              "computed-paths",
+              "unreachable-states",
+              "unverified-states",
+              "unverified-edges",
+              "skipped-actions",
+              "exploration-incomplete",
+              "adapter-actions",
+              "sampled-motion",
+              "unresolved-identities"
+            ]
+          }
+        },
+        "batchId": { "$ref": "#/$defs/uuid" },
+        "scenarios": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scenario" } },
+        "observations": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/observation" } },
+        "media": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/media" } },
+        "revalidations": { "type": "array", "items": { "$ref": "#/$defs/revalidation" } }
+      }
+    },
+    "browserConditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height", "pixelRatio", "touch", "theme", "locale", "timezoneId", "reducedMotion"],
+      "properties": {
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "pixelRatio": { "$ref": "#/$defs/scale" },
+        "touch": { "type": "boolean" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "locale": { "$ref": "#/$defs/id" },
+        "timezoneId": { "$ref": "#/$defs/id" },
+        "reducedMotion": { "type": "boolean" }
+      }
+    },
+    "fidelityV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "pixelWidth",
+        "pixelHeight",
+        "devicePixelRatio",
+        "browser",
+        "width",
+        "height",
+        "pixelRatio",
+        "touch",
+        "theme",
+        "locale",
+        "timezoneId",
+        "reducedMotion"
+      ],
+      "properties": {
+        "method": { "const": "chrome-headless-shell" },
+        "width": { "$ref": "#/$defs/positive" },
+        "height": { "$ref": "#/$defs/positive" },
+        "pixelWidth": { "$ref": "#/$defs/positive" },
+        "pixelHeight": { "$ref": "#/$defs/positive" },
+        "pixelRatio": { "$ref": "#/$defs/scale" },
+        "devicePixelRatio": { "$ref": "#/$defs/scale" },
+        "locale": { "$ref": "#/$defs/id" },
+        "theme": { "$ref": "#/$defs/theme" },
+        "reducedMotion": { "type": "boolean" },
+        "browser": { "type": "string" },
+        "warningCount": { "$ref": "#/$defs/count" },
+        "touch": { "type": "boolean" },
+        "timezoneId": { "$ref": "#/$defs/id" }
+      }
+    },
+    "arrival": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "entry", "path", "businessId", "status", "signature", "digests"],
+      "properties": {
+        "id": { "$ref": "#/$defs/digest" },
+        "entry": { "$ref": "#/$defs/id" },
+        "path": { "$ref": "#/$defs/ids" },
+        "state": { "$ref": "#/$defs/id" },
+        "businessId": { "$ref": "#/$defs/id" },
+        "status": { "enum": ["entry", "new", "split", "cycle", "comparison", "unresolved"] },
+        "signature": { "$ref": "#/$defs/digest" },
+        "digests": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["actions"],
+          "properties": {
+            "actions": { "$ref": "#/$defs/digest" },
+            "business": { "$ref": "#/$defs/digest" },
+            "structure": { "$ref": "#/$defs/digest" },
+            "route": { "$ref": "#/$defs/digest" }
+          }
+        },
+        "appTheme": { "$ref": "#/$defs/id" },
+        "observationId": { "$ref": "#/$defs/digest" }
+      }
+    },
+    "conflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["first", "other", "reason", "resolution", "compared", "unexpanded"],
+      "properties": {
+        "first": { "$ref": "#/$defs/digest" },
+        "other": { "$ref": "#/$defs/digest" },
+        "reason": {
+          "enum": [
+            "business",
+            "structure",
+            "route",
+            "actions",
+            "outcome",
+            "indistinguishable",
+            "not-allowed",
+            "depth-limit",
+            "action-limit",
+            "state-limit"
+          ]
+        },
+        "resolution": { "enum": ["split", "unresolved"] },
+        "action": { "$ref": "#/$defs/id" },
+        "compared": { "$ref": "#/$defs/ids" },
+        "unexpanded": { "$ref": "#/$defs/ids" }
+      }
+    },
+    "explorationV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode"],
+      "properties": {
+        "mode": { "enum": ["declared", "discovered", "hybrid"] },
+        "complete": { "type": "boolean" },
+        "states": { "$ref": "#/$defs/count" },
+        "edges": { "$ref": "#/$defs/count" },
+        "probes": { "$ref": "#/$defs/count" },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["maxDepth", "maxStates", "maxActions", "replays"],
+          "properties": {
+            "maxDepth": { "$ref": "#/$defs/count" },
+            "maxStates": { "$ref": "#/$defs/count" },
+            "maxActions": { "$ref": "#/$defs/count" },
+            "replays": { "$ref": "#/$defs/positive" }
+          }
+        },
+        "arrivals": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/arrival" } },
+        "conflicts": { "type": "array", "items": { "$ref": "#/$defs/conflict" } },
+        "comparisons": { "$ref": "#/$defs/count" }
+      }
+    },
+    "skippedV2": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "reason"],
+      "properties": {
+        "from": { "$ref": "#/$defs/id" },
+        "action": { "$ref": "#/$defs/id" },
+        "reason": { "enum": ["not-allowed", "depth-limit", "action-limit", "state-limit", "identity-conflict"] },
+        "arrival": { "$ref": "#/$defs/digest" }
+      }
+    }
+  }
+}
