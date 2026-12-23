@@ -3,6 +3,7 @@ import { basename, dirname, extname, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { outputApplication, resolveStateInputs } from './dependencies.js'
 import { resolveEndpoints } from './endpoints.js'
+import { resolvePriors } from './priors.js'
 import { viteGraph } from './vite-dependencies.js'
 import { buildAtlas } from './build.js'
 import { fingerprint } from './contract.js'
@@ -226,6 +227,10 @@ async function captureVite(config, configure, vite, { dist, evidence, bundle }, 
       signal: extra?.signal ? AbortSignal.any([signal, extra.signal]) : signal,
     }
     options.signal.throwIfAborted()
+    if (options.planning?.priors !== undefined)
+      options.planning = { ...options.planning, priors: resolvePriors(options.planning.priors, root) }
+    if (options.policy?.inputs !== undefined)
+      options.policy = { ...options.policy, inputs: options.policy.inputs.map(file => resolve(root, file)) }
     if (resolve(root, options.root ?? '.local/visual-atlas') !== evidence)
       throw Error('Declare the evidence root in the first argument to viteAtlas')
     if (options.dist != null && resolve(root, options.dist) !== dist)

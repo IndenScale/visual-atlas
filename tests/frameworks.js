@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { strict as assert } from 'node:assert'
 import { evidenceFiles } from './files.js'
+import { planAtlas } from '../src/build.js'
 
 const repo = join(import.meta.dir, '..')
 const cli = join(repo, 'scripts/cli.js')
@@ -21,7 +22,8 @@ const packages = {
 }
 function run(cwd, ...args) {
   const result = Bun.spawnSync([process.execPath, ...args], {
-    cwd, env: { ...process.env, CI: '1' }, timeout: 120000, stdin: 'ignore',
+    cwd, env: { ...process.env, CI: '1', STORYBOOK_DISABLE_TELEMETRY: '1',
+      STORYBOOK_DISABLE_UPDATE_CHECK: '1', BROWSER: 'none' }, timeout: 120000, stdin: 'ignore',
   })
   if (!result.success) throw Error(result.stdout.toString() + result.stderr.toString())
 }
@@ -124,12 +126,45 @@ async function angular() {
   await capture(dir, "singlePage({ ...config, dist: 'dist/browser' })")
 }
 
+// Index an isolated CSF catalog with Storybook itself. There is no dev server,
+// preview build, browser interaction or Storybook dependency in a consumer.
+async function storybook() {
+  console.log('Storybook local index')
+  const dir = join(base, 'catalog')
+  const version = '11.1.0'
+  await Bun.write(join(dir, 'package.json'), JSON.stringify({
+    type: 'module', private: true, dependencies: {
+      storybook: version, '@storybook/react-vite': version,
+      react: packages.react, 'react-dom': packages['react-dom'], vite: packages.vite,
+    },
+  }))
+  run(dir, 'install', '--ignore-scripts')
+  await Bun.write(join(dir, '.storybook/main.ts'),
+    "export default { stories: ['../src/**/*.stories.tsx'], framework: '@storybook/react-vite', addons: [] }")
+  await Bun.write(join(dir, 'src/Button.stories.tsx'), `
+    export default { title: 'Checkout/SubmitButton' }
+    export const Default = {}
+    export const Disabled = { args: { disabled: true } }
+    export const Loading = { tags: ['state:loading'] }
+    export const Error = { play: () => { throw 'must not run play functions' } }
+  `)
+  run(dir, '--bun', 'node_modules/storybook/dist/bin/dispatcher.js', 'index', '--output-file', 'index.json')
+  const { priors } = planAtlas({
+    scenarios: [{ id: 'submit', entry: true, route: '/', width: 320, height: 180 }],
+    planning: { priors: { storybook: { file: join(dir, 'index.json'), version } } },
+  })
+  assert.deepEqual(priors.stories.map(s => s.name).sort(), ['Default', 'Disabled', 'Error', 'Loading'])
+  assert.equal(priors.unmapped.length, 4)
+  assert.equal(priors.comparisons.length, 1)
+}
+
 try {
   await Bun.write(join(base, 'package.json'), JSON.stringify({ type: 'module', private: true, dependencies: packages }))
   run(base, 'install', '--ignore-scripts')
   for (const [framework, ext] of [['React', 'tsx'], ['Vue', 'vue'], ['Svelte', 'svelte'], ['Solid', 'tsx']])
     await pages(framework, ext)
   await angular()
+  await storybook()
 } finally {
   await rm(base, { recursive: true, force: true })
 }

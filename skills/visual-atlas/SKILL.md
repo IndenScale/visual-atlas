@@ -22,7 +22,7 @@ Atlas 自身禁止任何用户界面。只采集宿主应用，不生成或打�
 
 ## 接入构建
 
-从 https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.0 下载受 MITNC-1.0 许可的分发包。核对同批 release.json 的 SHA-256 和字节数。在宿主项目执行 `bun add --dev ./visual-atlas.tgz` 并用 `bunx --bun playwright-core@1.66.1 install chromium-headless-shell` 安装指定引擎。含录像的采集和完整核验需要支持 libx264rgb 的 FFmpeg。只读已有画面时可单独使用 Skill。
+从 https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.1 下载受 MITNC-1.0 许可的分发包。核对同批 release.json 的 SHA-256 和字节数。在宿主项目执行 `bun add --dev ./visual-atlas.tgz` 并用 `bunx --bun playwright-core@1.66.1 install chromium-headless-shell` 安装指定引擎。含录像的采集和完整核验需要支持 libx264rgb 的 FFmpeg。只读已有画面时可单独使用 Skill。
 
 1. 优先使用宿主已有入口。采集需要框架代码包与锁定引擎。按宿主选择一种方式，等最终产物写完再采集，失败时阻止构建完成。证据目录与构建输入、产物及 Vite `publicDir` 等公开资源分开，避免通过复制任务或符号链接泄露证据。
    - 通用构建在末尾串行执行一次 `bunx --bun visual-atlas capture visual-atlas.config.ts`。
@@ -39,7 +39,7 @@ Atlas 自身禁止任何用户界面。只采集宿主应用，不生成或打�
 
 ## 在同一构建中切换情境
 
-0.5.0 可以保留旧 `scenarios[]`，也可以用 `scenarios[]` 定义命名情境，再用 `states[].scenario` 引用。每个情境声明 `width`、`height`，按需提供 `pixelRatio`、`touch`、`theme`、`locale`、`timezoneId`、`reducedMotion` 以及非敏感的 `role`、`profile`、`dataCondition`、`serviceCondition`。后四项为宿主声明，不能推断角色或服务行为已经实测。环境字段只放在情境上。状态上声明 `route`、`entry`、图内唯一 `id` 和可跨情境复用的 `businessId`。适配器独立识别业务 ID，跳转、流程、查询及必达项使用图内 ID。应用内换肤用状态的 `appTheme` 和只读的 `window.atlasAppTheme()`，不要修改浏览器 `theme` 来代替用户操作。
+从 0.5.0 起可以保留旧 `scenarios[]`，也可以用 `scenarios[]` 定义命名情境，再用 `states[].scenario` 引用。每个情境声明 `width`、`height`，按需提供 `pixelRatio`、`touch`、`theme`、`locale`、`timezoneId`、`reducedMotion` 以及非敏感的 `role`、`profile`、`dataCondition`、`serviceCondition`。后四项为宿主声明，不能推断角色或服务行为已经实测。环境字段只放在情境上。状态上声明 `route`、`entry`、图内唯一 `id` 和可跨情境复用的 `businessId`。适配器独立识别业务 ID，跳转、流程、查询及必达项使用图内 ID。应用内换肤用状态的 `appTheme` 和只读的 `window.atlasAppTheme()`，不要修改浏览器 `theme` 来代替用户操作。
 
 按 `scenarioId` 核对每组的 `declared`、`injected` 和 `observed`。顶层 `environment` 只提供默认浏览器条件。v2 的 `observedId`、`observedFrom`、`observedTo` 对照对应状态的 `businessId`，并核对实际 `fidelity`。测量目标的有效环境见 `performance inspect` 的 `viewport`。
 
@@ -48,6 +48,14 @@ Atlas 自身禁止任何用户界面。只采集宿主应用，不生成或打�
 用 `planning.exclude` 的 `{ when, reason }` 声明多条件同时成立时排除的组合。必验组合被排除时先修正模型或宿主支持范围，不能删除必验项换取完成。
 
 对受信任配置用 `bunx --bun visual-atlas plan visual-atlas.config.ts` 获取规划 JSON。`planning.preset` 取 quick、standard 或 release。预设中的缺失条件需宿主显式映射，不能据此授权。按 docs/planning.md 用独立的 `cases` 绑定维度和连续流程，先处理 blocked。`coverage.scope` 分列计划、有效组合、两两覆盖、必验项、缺证据和按情境统计。重复流程只算一个组合，freshExecutions 排除跨批次复核。未知或空分母保留未知。
+
+## 主题与组件变体
+
+从 0.5.1 起可选用 `planning.priors`。在 tokens 或 storybook 中填写本机 JSON 的 file 和来源 version。用 tokens.themes 选择主题 ID，tokens.modifier 选择 DTCG Resolver 维度，storybook.titles 选择完整组件标题。没有这些目录时省略 priors。只读取已有主题清单和 Storybook 索引，禁止启动预览、执行故事脚本或跟随外部引用。
+
+先看 plan 的 priors.candidates、unmapped 和 comparisons。由宿主在 mappings 中把 theme、story 绑定到 target，目标只允许已声明的 {state}、{from,action} 或 {journey,step}。只用一种目录时省略另一个坐标。用 tokens.aliases 对应 appTheme 或浏览器 theme。显式选择 priors.groups 中的变体或跨主题对照。仅当全部候选必验时设置 requireAll。缺映射、未选中和已观察应分别报告。
+
+实际渲染文件按主题列入 tokens.renderInputs，其他受影响状态补充 stateInputs。只用于判断的企业规范与 SaaS Lint 规则交给宿主 policy.inputs。工程侧从 manifest.json 的 capture.priors 核对来源、版本、摘要与 observationId。独立评审只传本批实测证据。组件示例、名称与交互标签不能证明实际应用已呈现相应变体。
 
 ## 增量采集
 
@@ -78,7 +86,7 @@ Atlas 自身禁止任何用户界面。只采集宿主应用，不生成或打�
 
 安装代码包后，在宿主根目录执行 `bunx --bun visual-atlas verify` 核对协议、图与媒体，含录像时需要 FFmpeg。旧包缺少 `schemaVersion`、`encoding`、`actionAtMs` 或原始帧等必需字段时，使用新版对目标构建重新采集。禁止手填实测记录。核验通过只说明证据一致。
 
-先读 `schemaVersion`。完整 v1 按原字段读取，缺少的来源保持未知。0.5.0 的正式采集写出 v2，首次重新建立缓存。用 `summary` 核实 `batchId`，通过 `scenarioId` 和 `businessId` 区分情境与业务身份。按 `observationId` 找到原始批次、`executionId`、`capturedAt` 和媒体。旧批次观测必须在本轮 `revalidations` 中逐一复核，不能计为本轮新采。流程只使用同次执行的 `kind: 'step'` 观测，按 `journeyId` 和从 1 开始的步号核对。不可用同名独立边或相同画面推断连续执行。
+先读 `schemaVersion`。完整 v1 按原字段读取，缺少的来源保持未知。从 0.5.0 起正式采集写出 v2，首次重新建立缓存。用 `summary` 核实 `batchId`，通过 `scenarioId` 和 `businessId` 区分情境与业务身份。按 `observationId` 找到原始批次、`executionId`、`capturedAt` 和媒体。旧批次观测必须在本轮 `revalidations` 中逐一复核，不能计为本轮新采。流程只使用同次执行的 `kind: 'step'` 观测，按 `journeyId` 和从 1 开始的步号核对。不可用同名独立边或相同画面推断连续执行。
 
 使用 `bunx --bun visual-atlas summary` 和 `coverage` 了解范围，再按需查询 `states`、`inspect <状态>`、`neighbors <状态>`、`path <起点> <终点>`、`journey <流程>`。各命令都支持 `--root` 指定本机输出目录或 `experience.json`，默认返回 JSON。普通查询不核验媒体内容。
 

@@ -1,6 +1,6 @@
 {
   "name": "@visual-atlas/core",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "type": "module",
   "description": "A headless experiential acceptance framework producing media files and structured evidence for automated pipelines and AI agents.",
   "repository": {

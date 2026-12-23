@@ -1,6 +1,6 @@
-# Visual Atlas 0.5.0 路线图
+# Visual Atlas 0.5 系列路线图
 
-**Visual Atlas 是一款体验验收框架（Experiential Acceptance Framework）。** 0.5.0 已交付[所有 P0 任务](TASKS.md)。本页记录本轮设计目标，实际接口和迁移步骤见[发布说明](docs/release.md)。P1 中的 Design Tokens 与 Storybook 自动提取留待后续。
+**Visual Atlas 是一款体验验收框架（Experiential Acceptance Framework）。** 0.5.0 已交付[所有 P0 任务](TASKS.md)。本页记录本轮设计目标，实际接口和迁移步骤见[发布说明](docs/release.md)。0.5.1 补齐 P1 的 [Design Tokens 与 Storybook 场景映射](docs/planning.md#从设计目录规划场景)。
 
 [定位决策](docs/adr/0012-experiential-acceptance.md) · [文件交付约定](docs/adr/0016-file-only.md) · [开发任务与依赖](TASKS.md) · [当前使用手册](README.md)
 
@@ -95,7 +95,7 @@ V8 执行覆盖、CSS 使用记录、构建模块图可以帮助定位依赖。�
 | `standard` | 正式构建，建议桌面 1440×900 和窄屏 390×844，覆盖支持的主题、默认语言、正常与空态，执行关键任务及取消和异常恢复 |
 | `release` | 追加 800×900 分屏、长文案语言、减少动效、密集数据、慢响应和重试。按宿主显式预算安排新测量 |
 
-宿主可以复用已有 Fixture、Stub 和复位逻辑。Design Tokens 与组件库的可选输入用于枚举主题、组件变体及对照关系。企业设计语法、SaaS Lint 规则与具体需求供调用方判断。没有先验也能运行，缺少业务条件时明确列出待配置项。预设不得从页面文本推导操作授权。
+宿主可以复用已有 Fixture、Stub 和复位逻辑。0.5.1 可从本机主题清单和 Storybook 索引枚举主题、组件变体及对照关系，按宿主显式映射关联实际证据。企业设计语法、SaaS Lint 规则与具体需求供调用方判断。没有先验也能运行，缺少业务条件时明确列出待配置项。预设不得从页面文本推导操作授权。
 
 ## 本轮范围之外
 

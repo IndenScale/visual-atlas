@@ -1,6 +1,6 @@
 # 0012　将体验观测与验收判断分离
 
-**已采纳。Visual Atlas 是一款体验验收框架（Experiential Acceptance Framework）。** 本决策确定产品职责。实施进度见 [0.5.0 路线图](../../ROADMAP.md) 和 [开发任务](../../TASKS.md)。
+**已采纳。Visual Atlas 是一款体验验收框架（Experiential Acceptance Framework）。** 本决策确定产品职责。实施进度见 [0.5 系列路线图](../../ROADMAP.md) 和 [开发任务](../../TASKS.md)。
 
 ## 为什么需要独立的框架
 

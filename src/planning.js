@@ -2,6 +2,7 @@ import { contract, idOK } from './contract.js'
 import { resolveScenarios } from './scenarios.js'
 import { requirements } from './evidence.js'
 import { pairs, validateModel } from './scope.js'
+import { planPriors, applyPriors } from './priors.js'
 
 // Presets describe candidates, never invent adapter data or turn a page action
 // into a grant. A host can override every dimension before binding journeys.
@@ -96,6 +97,10 @@ export function planAtlas(options) {
   const required = requirements(options.requirements)
   const forced = new Set([...required.journeys,
     ...(options.performance?.targets ?? []).flatMap(t => t.journey ? [t.journey] : [])])
+  const blocked = []
+  const priors = planning.priors === undefined ? undefined : planPriors(
+    planning.priors, states, transitions, journeys, options.groups ?? options.publishOptions?.groups, forced, blocked,
+  )
   const { preset, cases = [], maxCases = cases.length } = planning
   const strategy = planning.strategy ?? (planning.select ? 'explicit' : 'all')
   const must = names(planning.required ?? [])
@@ -130,7 +135,6 @@ export function planAtlas(options) {
     if (!declared.has(id) || mapped.has(id)) throw Error('Missing or ambiguous journey binding: ' + id)
     mapped.add(id)
   }
-  const blocked = []
   for (const row of candidates) if (row.reason !== 'not-selected' && (row.required || preferred.has(row.id)))
     blocked.push({ id: row.id, reason: row.reason })
   validateModel({ strategy, candidates, preset })
@@ -151,6 +155,10 @@ export function planAtlas(options) {
   validateModel(model)
   const selected = new Set(candidates.flatMap(row => row.selected ? row.journeys : []))
   const active = journeys.filter(j => !mapped.has(j.id) || selected.has(j.id))
+  if (priors) for (const row of priors.candidates) {
+    const id = row.target?.journey
+    if (id && mapped.has(id) && !selected.has(id)) row.status = 'not-selected'
+  }
   const conditions = preset ? presetConditions(preset, planning.conditions) : []
   const missing = conditions.filter(row => !states.some(state =>
     Object.entries(row).every(([k,v]) => (state[k] ?? 'normal') === v)))
@@ -158,6 +166,7 @@ export function planAtlas(options) {
     ((options.performance?.repeats ?? 5) + (options.performance?.warmup ?? 0))
   return {
     model, maxCases, blocked, conditions, missing,
+    ...(priors && { priors }),
     pending: candidates.filter(c => c.reason === 'unmapped').map(c => c.id),
     journeys: active.map(j => j.id),
     estimate: { states: states.length, edges: transitions.length, journeys: active.length, measurements,
@@ -172,5 +181,7 @@ export function applyPlan(options) {
   const plan = planAtlas(options)
   if (plan.blocked.length) throw Error('Blocked scenario plan: ' + JSON.stringify(plan.blocked))
   const selected = new Set(plan.journeys)
-  return { ...options, journeys: (options.journeys ?? []).filter(j => selected.has(j.id)), sampling: plan.model }
+  const result = { ...options, journeys: (options.journeys ?? []).filter(j => selected.has(j.id)), sampling: plan.model }
+  if (plan.priors) applyPriors(result, plan.priors)
+  return result
 }

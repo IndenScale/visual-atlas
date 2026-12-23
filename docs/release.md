@@ -1,13 +1,13 @@
-# Visual Atlas 0.5.0
+# Visual Atlas 0.5.1
 
 Visual Atlas 在宿主应用构建完成后验证实际操作，交付程序和智能体可以读取的图片、录像与结构化证据。项目采用 [MITNC-1.0](../LICENSE)。分发包只提供框架和技能说明，宿主工程自行保管配置、数据、凭据与证据。
 
 ## 从 GitHub 安装
 
-在 [v0.5.0 Release](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.0) 下载所需文件。代码包安装在宿主项目，技能包可以单独使用。核对 `release.json` 中两个附件的字节数和 SHA-256。它可以发现文件不一致，不能认证发布者。
+在 [v0.5.1 Release](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.1) 下载所需文件。代码包安装在宿主项目，技能包可以单独使用。核对 `release.json` 中两个附件的字节数和 SHA-256。它可以发现文件不一致，不能认证发布者。
 
 ```sh
-gh release download v0.5.0 --repo IndenScale/visual-atlas --pattern visual-atlas.tgz --pattern visual-atlas-skill.zip --pattern release.json
+gh release download v0.5.1 --repo IndenScale/visual-atlas --pattern visual-atlas.tgz --pattern visual-atlas-skill.zip --pattern release.json
 shasum -a 256 visual-atlas.tgz visual-atlas-skill.zip
 bun add --dev ./visual-atlas.tgz
 bunx --bun playwright-core@1.66.1 install chromium-headless-shell
@@ -32,6 +32,14 @@ bunx --bun --no-install visual-atlas step edit-order 2
 bunx --bun --no-install visual-atlas reuse
 ```
 
+## 从 0.5.0 升级
+
+0.5.1 补齐 VA-518，支持[从本机设计目录规划场景](planning.md#从设计目录规划场景)。现有的配置与 v2 证据继续可用。下载并重新安装新代码包，使用 Skill 的项目同步更新该包。首次构建会因采集器更新重建相应缓存。原 [v0.5.0 发行包](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.0) 仍可按原校验清单使用。
+
+1. 如果已有主题或组件清单，在 `planning.priors` 指定一个或两个带版本的本地文件。先执行 `plan` 读取候选、建议对照和缺少的映射。可在没有浏览器和组件库的环境规划。
+2. 用 `mappings` 关联宿主已经声明的状态、单步或流程步骤，按需启用 `groups` 和 `requireAll`。重新构建后按 `capture.priors` 中的观测 ID 定位实际证据。目录本身不会产生观测。
+3. 按主题跟踪的渲染输入放入 `tokens.renderInputs`。仅用于评审的规则放入 `policy.inputs`，避免进入全局构建依赖。不使用设计清单时可以跳过以上步骤。
+
 ## 从 0.3.0 升级
 
 | 影响范围 | 迁移动作 |
@@ -43,11 +51,15 @@ bunx --bun --no-install visual-atlas reuse
 | 查询和评审 | 兼容 `inspect`，按 `schemaVersion` 分支读取。旧评审器若严格限制字段，需允许 v2 的情境、媒体、观测与复核记录。按点、边、步骤和对照组独立读取时使用[索引](mcp.md)。策略或模型变化须更新评审配置。 |
 | 性能 | 性能文件独立版本化。旧样本保留原时间，只读参考不会计入当前预算。严格预算每轮独立重放。只有设置了就绪标记、测量目标和对应条件，才能解释各次业务等待。 |
 
-本版未集成 VA-518 的 Design Tokens 与 Storybook 自动提取。宿主仍可直接声明场景。框架不会给出审美总分或替宿主决定是否放行。
+宿主可以直接声明场景。框架不会给出审美总分或替宿主决定是否放行。
 
 ## 维护者发布流程
 
 先安装锁定依赖和指定的 Headless Shell，确保 FFmpeg、zip、unzip、tar 可用。macOS 还需要 Swift 编译器。在项目根目录运行 `bun run release`。该命令依次运行本机验证、宿主框架接入、[订单基准](#订单基准)和分发包安装验收。所有步骤都使用本轮产物。只有分发测试结束后，才用同名文件更新 `.local/` 内的两个包和清单。分发命令不会上传文件。另可用 `bun run packages --verify --dry-run` 仅检查本次打包，或用 `bun run test:packages` 检查已有分发包。
+
+需要按指定版本发布时，可用 `bun run release --snapshot "$(git rev-parse 'HEAD^{commit}')"`。请将 HEAD 换为受信任的提交或标签。当前打包脚本、发布入口、包配置和锁文件须匹配该快照。命令从同一快照取出代码、文档、许可和 Skill，在临时解压的实际代码包上运行同版验收脚本，并另在空宿主安装核对。验收脚本只在本机临时使用，随验收目录和本次基准结果一起清除，不覆盖工作目录中的基准报告。已有 Git 快照也可以使用 `bun run packages --verify --dry-run --snapshot <完整对象ID>` 单独验收。没有 Git 的源码包可沿用默认命令。
+
+宿主接入流程会临时安装 Storybook 11.1.0，通过 `index` 生成真实组件索引，验证候选提取。运行 Visual Atlas 本身无需 Storybook 或组件库。
 
 ## 订单基准
 

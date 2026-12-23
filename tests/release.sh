@@ -1,12 +1,12 @@
 #!/bin/sh
 set -eu
 bun install --frozen-lockfile
-bun -e 'import { resolveShell } from "./src/engine.js"; await resolveShell()'
-if [ "$(uname -s)" = Darwin ]; then
-  bun run test:silence
+if [ "$#" -eq 0 ]; then
+  sh tests/acceptance.sh
+  bun run packages --verify
+elif [ "$#" -eq 2 ] && [ "$1" = --snapshot ]; then
+  bun run packages --verify --acceptance "$@"
 else
-  bun test tests
+  echo "Usage: bun run release [--snapshot <full Git object ID>]" >&2
+  exit 2
 fi
-bun run test:frameworks
-bun run benchmark
-bun run packages --verify

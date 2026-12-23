@@ -6,7 +6,7 @@ export const id = z.string().max(256).regex(/\S/)
 export const digestID = z.string().regex(/^[0-9a-f]{64}$/)
 export const mediaRef = z.string().regex(/^[0-9a-f]{64}\.(png|mp4|webm)$/)
 export const positive = z.int().positive()
-const target = z.union([
+export const target = z.union([
   z.strictObject({ state: id }),
   z.strictObject({ from: id, action: id }),
   z.strictObject({ journey: id, step: positive }),

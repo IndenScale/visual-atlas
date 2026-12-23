@@ -55,7 +55,7 @@ const packet = await readExperience('.local/visual-atlas')
 
 ## 证据协议
 
-0.5.0 的正式采集写出 `schemaVersion: 2`。v1 和 v2 的结构定义共用 [JSON Schema](../public/experience.schema.json)，代码包导出 `@visual-atlas/core/experience.schema.json`。按顶层版本选择分支，再用 `readExperience` 核对跨记录约束。文件名使用内容摘要，同一画面可以由不同权限的状态引用。
+从 0.5.0 开始，正式采集写出 `schemaVersion: 2`。v1 和 v2 的结构定义共用 [JSON Schema](../public/experience.schema.json)，代码包导出 `@visual-atlas/core/experience.schema.json`。按顶层版本选择分支，再用 `readExperience` 核对跨记录约束。文件名使用内容摘要，同一画面可以由不同权限的状态引用。
 
 ### v2 引用关系
 
@@ -128,7 +128,7 @@ for (const conflict of graph.exploration.conflicts) {
 
 ### 从 v1 迁移
 
-0.3.0 的完整 v1 证据可直接读取和核验，读取不会改写文件、推导观测、补发会话 ID 或提升核验状态。缺少版本号、版本未知、混搭两版结构的材料将被拒绝。底层 `publish` 接收未带采集来源的通用图时沿用旧表示，不能产生 v2 执行证据。需要 v2 时用 0.5.0 重新构建并采集。首次运行重建采集缓存。升级评审器时先识别版本，继续按原字段读取画面，对 v1 缺失的来源标为未验证。详见[引用决策](adr/0013-evidence-references.md)。
+0.3.0 的完整 v1 证据可直接读取和核验，读取不会改写文件、推导观测、补发会话 ID 或提升核验状态。缺少版本号、版本未知、混搭两版结构的材料将被拒绝。底层 `publish` 接收未带采集来源的通用图时沿用旧表示，不能产生 v2 执行证据。需要 v2 时用 0.5.0 或更新版本重新构建并采集。首次运行重建采集缓存。升级评审器时先识别版本，继续按原字段读取画面，对 v1 缺失的来源标为未验证。详见[引用决策](adr/0013-evidence-references.md)。
 
 ### 两版共用的字段
 

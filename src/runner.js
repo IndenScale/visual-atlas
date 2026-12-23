@@ -16,6 +16,7 @@ import { captureJob } from './session.js'
 import { explore, explorationMode } from './explore.js'
 import { withCaptureSignals } from './signals.js'
 import { applyPlan } from './planning.js'
+import { priorPlan } from './priors.js'
 import { geometryConfig } from './geometry.js'
 
 const dir = fileURLToPath(new URL('.', import.meta.url))
@@ -208,10 +209,20 @@ async function capture(options, releaseApplication, shutdown, deployment) {
         'engine', 'build', 'dependencies', 'endpoints', 'runner', 'session', 'collector', 'contract', 'archive',
         'capture', 'motion', 'input', 'explore', 'identity', 'exploration-evidence',
         'references', 'evidence', 'experience', 'scenarios', 'paths', 'geometry', 'planning', 'scope', 'media-cache',
+        'priors', 'catalog',
       ].map((n) => join(dir, n + '.js')),
     ]
     const engine = { revision: shell.revision, browserVersion: shell.browserVersion }
     const versions = await stateVersions(options.stateInputs, scenarios)
+    if (options[priorPlan]) {
+      const priors = options[priorPlan]
+      options[priorPlan] = { report: priors.report, async check() {
+        const current = await stateVersions(options.stateInputs, scenarios)
+        if (fingerprint([...current]) !== fingerprint([...versions]))
+          throw Error('Rendering inputs changed during publication')
+        priors.check()
+      } }
+    }
     const endpoints = await endpointSnapshot(options.endpoints)
     const output = site && await outputSnapshot(site, endpoints)
     const inputHash = await hashInputs(sources)

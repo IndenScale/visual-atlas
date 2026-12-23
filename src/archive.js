@@ -23,6 +23,7 @@ import { evidenceSummary, enforceCoverage, timeline } from './evidence.js'
 import { scopeFields } from './scope.js'
 import { geometryFields } from './geometry.js'
 import { mediaCache, verifiedStage } from './media-cache.js'
+import { priorPlan, linkPriors, checkCatalogs } from './priors.js'
 
 const mediaFields = ['image', 'before', 'after', 'clip']
 
@@ -87,6 +88,7 @@ export async function captureArchive({
   reviewCache,
   publishOptions = {},
   sampling,
+  [priorPlan]: priors,
   geometry,
   dependencyStamp,
   index: buildIndex,
@@ -423,6 +425,7 @@ export async function captureArchive({
       Object.assign(graph, referenceTables(batchId, [...coordinates.values()], graph.states, graph.edges, graph.journeys))
       const exploration = linkArrivals(explorationSummary, states, ordered)
       Object.assign(graph, scopeFields(sampling, performanceReport))
+      if (priors) graph.capture.priors = linkPriors(priors.report, graph)
       Object.assign(graph, evidenceSummary({ ...graph, requirements, skipped, exploration }))
       enforceCoverage(graph.coverage)
       graph.capture.impact = impactReport(graph, previous)
@@ -437,6 +440,7 @@ export async function captureArchive({
         reviewer,
         cache: reviewCache,
         [verifiedStage]: media.stage(temp),
+        [checkCatalogs]: priors?.check,
       })
       return {
         path,

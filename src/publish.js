@@ -11,6 +11,7 @@ import { inspectPacket } from './verify.js'
 import { stageIndex } from './index-store.js'
 import { generation, regularFile } from './evidence-files.js'
 import { verifiedStage } from './media-cache.js'
+import { checkCatalogs } from './priors.js'
 const digest = (data) => createHash('sha256').update(data).digest('hex')
 
 export const fileCache = {
@@ -43,7 +44,7 @@ export async function publish(
   root,
   graph,
   { signal, load, reviewer, performanceReport, pipeline = review, cache = fileCache,
-    index, groups, policy, [verifiedStage]: media } = {},
+    index, groups, policy, [verifiedStage]: media, [checkCatalogs]: checkSources } = {},
 ) {
   await mkdir(root, { recursive: true })
   const lock = join(root, '.writing')
@@ -179,6 +180,7 @@ export async function publish(
     await indexStage.check()
     await symlink(version, pending)
     linked = true
+    await checkSources?.()
     signal?.throwIfAborted()
     await rename(pending, latest)
     committed = true

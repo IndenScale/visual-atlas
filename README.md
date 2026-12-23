@@ -26,9 +26,9 @@ Visual Atlas 在正式构建结束前运行刚生成的应用。它在指定情�
 
 **一条流程走到底，其他情境仍可能没走过。** Agent 自由探索时会选择部分路径，也可以按明确的有限清单逐项执行。验收时要核对清单覆盖了什么、每项是否有足够证据，以及哪些问题仍待判断。详见[订单案例中两两组合全覆盖仍漏掉的情境](docs/adr/0012-experiential-acceptance.md#为什么两两覆盖仍会漏项)。
 
-[定位与职责边界](docs/adr/0012-experiential-acceptance.md) · [0.5.0 路线图](ROADMAP.md) · [开发任务](TASKS.md)
+[定位与职责边界](docs/adr/0012-experiential-acceptance.md) · [0.5 系列路线图](ROADMAP.md) · [开发任务](TASKS.md)
 
-**[0.5.0 正式版](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.0)** 写出 [v2 证据图](docs/evidence.md#v2-引用关系)，完整 v1 证据仍可只读核验。请先阅读[安装与迁移指南](docs/release.md)。采集现在返回证据目录，使用旧页面入口的调用方需要更新。
+**[0.5.1 正式版](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.1)** 新增[从 Design Tokens 和 Storybook 规划场景](docs/planning.md#从设计目录规划场景)。可选用本机主题和组件清单，显式绑定到真实应用的状态、操作或流程步骤。采集继续写出 [v2 证据图](docs/evidence.md#v2-引用关系)，完整 v1 证据仍可只读核验。请先阅读[安装与迁移指南](docs/release.md)。采集现在返回证据目录，使用旧页面入口的调用方需要更新。
 
 [场景计划与覆盖](docs/planning.md) · [对照组与策略](docs/review.md) · [性能验收](docs/performance.md) · [构建接入](#构建接入) · [增量采集](docs/incremental.md) · [Vite 与静态多页](docs/hosts.md) · [有界探索](docs/exploration.md) · [证据协议与查询](docs/evidence.md) · [本机 MCP](docs/mcp.md) · [评审器](docs/reviewers.md) · [前后对照](#前后对照)
 
@@ -50,7 +50,7 @@ Visual Atlas 在正式构建结束前运行刚生成的应用。它在指定情�
 
 ## 安装与分发
 
-可以直接从 [GitHub Release](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.0) 下载代码包、Skill 与校验清单，按[分发指南](docs/release.md)核对摘要。如需从源码打包，在仓库根目录执行以下命令。录制微交互需在 PATH 中提供支持 libx264rgb 的 FFmpeg，核验含录像的证据也需要 FFmpeg。
+可以直接从 [GitHub Release](https://github.com/IndenScale/visual-atlas/releases/tag/v0.5.1) 下载代码包、Skill 与校验清单，按[分发指南](docs/release.md)核对摘要。如需从源码打包，在仓库根目录执行以下命令。录制微交互需在 PATH 中提供支持 libx264rgb 的 FFmpeg，核验含录像的证据也需要 FFmpeg。
 
 ```sh
 bun install --frozen-lockfile
@@ -94,6 +94,7 @@ CLI 配置文件默认导出配置对象或返回它的异步函数，路径相�
 | `journeys` | 可选的必经流程数组。每项声明唯一 `id`、显式入口状态 ID `entry` 和非空动作 ID 数组 `actions`。每步从当前状态查找已允许的跳转，任一步无法匹配或实测不符都使构建失败 |
 | `exploration` | 默认 `{ mode: 'declared' }`。`discovered` 探索当前允许的候选，`hybrid` 还会沿已声明的跳转深入。两者都要求显式入口和只读 `window.atlasActions()` |
 | `planning` | 用 `quick`、`standard` 或 `release` [规划场景](docs/planning.md)。`plan` 预览筛选原因、约束、必验组合与预算，`coverage` 返回实际执行和证据覆盖 |
+| `planning.priors` | 可选。按主题和组件枚举候选，分别报告缺失映射与实测观测。支持同批变体对照和按主题追踪渲染输入 |
 | `geometry` | 选择测量目标与配对，记录边界、相交和溢出。可选的工程映射留在本机 |
 | `index`、`groups`、`policy` | `index: true` 启用[分页与独立读取](docs/mcp.md)。[同批对照与按目标评审](docs/review.md)自动启用索引 |
 | `requirements` | 额外的覆盖要求。`states`、`reachable` 和 `journeys` 为 ID 数组，`edges` 为 `{ from, action, to }` 数组。缺少任一要求时阻止发布 |
@@ -277,7 +278,7 @@ bunx --bun --no-install visual-atlas mcp --root .local/visual-atlas
 
 接入与权限边界见架构决策 [本机 MCP](docs/adr/0006-local-mcp.md)、[宿主适配](docs/adr/0007-host-adapters.md) 和[评审器](docs/adr/0008-reviewers.md)。
 
-可选的 `bun run test:frameworks` 在本机临时目录通过 Bun 安装指定版本的宿主 SDK，构建 Void Pages 的 React、Vue、Svelte 和 Solid 静态与 Bun 服务端应用，以及 Angular 浏览器应用。只运行本地采集和证据核验，结束后删除临时产物。依赖不在缓存时需要访问包仓库。
+可选的 `bun run test:frameworks` 在本机临时目录通过 Bun 安装指定版本的宿主 SDK，构建 Void Pages 的 React、Vue、Svelte 和 Solid 静态与 Bun 服务端应用，以及 Angular 浏览器应用。另用 Storybook 11.1.0 的 `index` 命令生成组件目录，不启动预览服务。只运行本地采集和证据核验，结束后删除临时产物。依赖不在缓存时需要访问包仓库。
 
 升级 Playwright 时同步检查 `src/engine.js` 的引擎解析、安装指令及无头版本。执行 `bun test`。在配置好 Swift 工具链的 macOS 上额外执行 `bun run test:silence`。该测试订阅激活事件并约每 50 毫秒采样无头进程的 Dock 策略与屏幕窗口归属，不获取桌面像素。未观察到引擎、出现普通应用策略、抢焦点或可见窗口均判失败。监测是回归检测，不能证明所有系统配置下都绝无瞬时窗口。
 
